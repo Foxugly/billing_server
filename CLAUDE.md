@@ -14,7 +14,7 @@ ruff check .                               # ruff==0.17.6, comme la CI
 
 ## Admin 2FA
 
-`/admin/` exige un second facteur TOTP pour **tous** les comptes staff (django-otp 1.7.5 + qrcode 8.2,
+`/admin/` exige un second facteur TOTP pour **tous** les comptes staff (django-otp 1.8.0 + qrcode 8.2,
 app `admin_2fa/`, implémentation de référence de la flotte : Poker_server). La console JWT
 (`/api/v1/auth/`, `/api/v1/admin/`) et l'API HMAC des apps ne voient rien de tout cela.
 
