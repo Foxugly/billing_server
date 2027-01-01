@@ -4,21 +4,22 @@ After=network.target billing-env-fetch.service redis-server.service billing-cele
 Requires=billing-env-fetch.service
 
 [Service]
-User=django
-Group=www-data
+User=billing
+Group=billing
 UMask=0027
-WorkingDirectory=/var/www/django_websites/billing_server
+WorkingDirectory=/srv/billing/billing_server
+Environment=STATIC_ROOT=/srv/billing/static
 EnvironmentFile=/run/billing/.env
-# /run/billing appartient à root (750 root:www-data) : django peut le traverser
+# /run/billing appartient à root (750 root:billing) : le service peut le traverser
 # mais PAS y écrire — c'est le modèle §3.5, et beat doit écrire son fichier de
 # planification. systemd crée donc un répertoire dédié, possédé par le service.
 # Il est recréé à chaque démarrage : un schedule périmé est pire qu'absent.
 RuntimeDirectory=billing-beat
 RuntimeDirectoryMode=0750
-ExecStart=/var/www/django_websites/billing_server/.venv/bin/celery -A config beat -l info \
+ExecStart=/srv/billing/billing_server/.venv/bin/celery -A config beat -l info \
     --schedule /run/billing-beat/schedule
 # Hardening (OPERATIONS.md §3.22): no privilege escalation, private /tmp, read-only
-# system (/usr, /boot, /etc). Never ProtectSystem=strict: /var/www (media, beat schedule)
+# system (/usr, /boot, /etc). Never ProtectSystem=strict: /srv
 # must stay writable.
 NoNewPrivileges=yes
 PrivateTmp=yes

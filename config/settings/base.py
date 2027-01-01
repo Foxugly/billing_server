@@ -127,7 +127,8 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+# En prod : un dossier hors du code, le seul que nginx lise.
+STATIC_ROOT = BASE_DIR / env("STATIC_ROOT", default="staticfiles")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
