@@ -156,11 +156,11 @@ jobs:
     steps:
       # OIDC -> SSM (pas de clé SSH statique). AWS-RunShellScript tourne en root :
       # il installe chaque artefact privilégié depuis le BLOB GIT COMMITÉ — jamais
-      # par cp depuis l'arbre django (§3.10 / §3.11) — puis lance deploy.sh en django.
+      # par cp depuis l'arbre de l'app (§3.10 / §3.11) — puis lance deploy.sh en billing.
       # Root lit ces blobs dans SON PROPRE miroir nu (/var/lib/fleet-deploy,
       # root:root 700), alimenté depuis GitHub au SHA exact poussé — jamais dans
-      # le checkout django, dont .git (refs, config, hooks) est réécrivable par
-      # django pour faire installer ou exécuter du contenu arbitraire par root.
+      # le checkout de l'app, dont .git (refs, config, hooks) est réécrivable par
+      # l'app pour faire installer ou exécuter du contenu arbitraire par root.
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
