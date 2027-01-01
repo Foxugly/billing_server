@@ -156,11 +156,11 @@ jobs:
     steps:
       # OIDC -> SSM (pas de clé SSH statique). AWS-RunShellScript tourne en root :
       # il installe chaque artefact privilégié depuis le BLOB GIT COMMITÉ — jamais
-      # par cp depuis l'arbre django (§3.10 / §3.11) — puis lance deploy.sh en django.
+      # par cp depuis l'arbre de l'app (§3.10 / §3.11) — puis lance deploy.sh en billing.
       # Root lit ces blobs dans SON PROPRE miroir nu (/var/lib/fleet-deploy,
       # root:root 700), alimenté depuis GitHub au SHA exact poussé — jamais dans
-      # le checkout django, dont .git (refs, config, hooks) est réécrivable par
-      # django pour faire installer ou exécuter du contenu arbitraire par root.
+      # le checkout de l'app, dont .git (refs, config, hooks) est réécrivable par
+      # l'app pour faire installer ou exécuter du contenu arbitraire par root.
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
@@ -182,14 +182,15 @@ jobs:
           { "commands": [
             "set -eu",
             "export HOME=/root",
-            "APP=/var/www/django_websites/billing_server",
+            "APP=/srv/billing/billing_server",
             "SHA=${{ github.sha }}",
             "M=/var/lib/fleet-deploy/billing_server.git",
             "git config --global --fixed-value --unset-all safe.directory $APP || true",
             "install -d -m 700 -o root -g root /var/lib/fleet-deploy",
             "[ -d $M ] || git init --quiet --bare $M",
-            "git --git-dir=$M fetch --quiet --depth=1 https://github.com/Foxugly/billing_server.git $SHA",
-            "git --git-dir=$M cat-file -e $SHA^{commit}",
+            "! git --git-dir=$M rev-parse --is-shallow-repository | grep -qx true || git --git-dir=$M fetch --quiet --unshallow https://github.com/Foxugly/billing_server.git refs/heads/main",
+            "git --git-dir=$M fetch --quiet https://github.com/Foxugly/billing_server.git refs/heads/main && git --git-dir=$M cat-file -e $SHA^{commit}",
+            "git --git-dir=$M merge-base --is-ancestor $SHA FETCH_HEAD || { echo REFUS : $SHA n est pas sur main >&2; exit 1; }",
             "git --git-dir=$M show $SHA:deploy/fetch-env-from-ssm.sh > /usr/local/sbin/billing-env-fetch.sh",
             "chown root:root /usr/local/sbin/billing-env-fetch.sh && chmod 0755 /usr/local/sbin/billing-env-fetch.sh",
             "for u in billing-env-fetch billing-gunicorn billing-celery billing-celery-beat; do git --git-dir=$M show $SHA:deploy/systemd/$u.service > /etc/systemd/system/$u.service; done",
@@ -199,8 +200,9 @@ jobs:
             "systemctl daemon-reload",
             "systemctl enable billing-env-fetch billing-gunicorn billing-celery billing-celery-beat",
             "systemctl restart --job-mode=ignore-dependencies billing-env-fetch",
-            "sudo -u django bash -c 'umask 027; cd '$APP' && git fetch --quiet origin main && git reset --hard --quiet origin/main'",
-            "sudo -u django bash $APP/deploy/deploy.sh",
+            "sudo -u billing bash -c 'umask 027; cd '$APP' && git fetch --quiet origin main && git reset --hard --quiet '$SHA",
+            "sudo -u billing bash $APP/deploy/deploy.sh",
+            "systemctl restart billing-gunicorn billing-celery billing-celery-beat",
             "nginx -t && systemctl reload nginx"
           ], "executionTimeout": ["900"] }
           EOF

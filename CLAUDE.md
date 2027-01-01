@@ -33,9 +33,9 @@ app `admin_2fa/`, implémentation de référence de la flotte : Poker_server). L
 - **Téléphone perdu / compte bloqué** (sur la box, comme l'unité de l'app le lancerait) :
 
   ```bash
-  sudo systemd-run --wait --pipe --quiet --uid=django --gid=www-data \
-    -p EnvironmentFile=/run/billing/.env -p WorkingDirectory=/var/www/django_websites/billing_server \
-    /var/www/django_websites/billing_server/.venv/bin/python manage.py admin_2fa_reset <email>
+  sudo systemd-run --wait --pipe --quiet --uid=billing --gid=billing \
+    -p EnvironmentFile=/run/billing/.env -p WorkingDirectory=/srv/billing/billing_server \
+    /srv/billing/billing_server/.venv/bin/python manage.py admin_2fa_reset <email>
   ```
 
   supprime les appareils de l'utilisateur (réenrôlement au prochain login admin) ; `--unlock` vide

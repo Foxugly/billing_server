@@ -31,13 +31,13 @@ RUN_DIR="${BILLING_RUN_DIR:-/run/billing}"
 ENV_FILE="$RUN_DIR/.env"
 TMP_FILE="$RUN_DIR/.env.tmp"
 RAW_FILE="$RUN_DIR/.ssm.json"
-OWNER="${BILLING_ENV_OWNER:-django:www-data}"
+OWNER="${BILLING_ENV_OWNER:-billing:billing}"
 
 mkdir -p "$RUN_DIR"
-# 750 root:www-data — root l'écrit ; django (groupe www-data) peut traverser ;
+# 750 root:billing — root l'écrit ; seul le service du site peut traverser ;
 # le .env reste 640 pour que son contenu reste protégé (§3.5).
 chmod 750 "$RUN_DIR"
-chown "${BILLING_RUN_DIR_OWNER:-root:www-data}" "$RUN_DIR" 2>/dev/null || true
+chown "${BILLING_RUN_DIR_OWNER:-root:billing}" "$RUN_DIR" 2>/dev/null || true
 
 give_up() {
     echo "ERREUR: $1" >&2

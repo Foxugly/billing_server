@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Foxugly Billing — script de déploiement (exécuté sous 'django' via OIDC->SSM).
-#   /var/www/django_websites/billing_server/deploy/deploy.sh
+# Foxugly Billing — script de déploiement (exécuté sous 'billing' via OIDC->SSM).
+#   /srv/billing/billing_server/deploy/deploy.sh
 # =============================================================================
 set -euo pipefail
 umask 027   # nouveaux dirs 750 / fichiers 640 depuis git/pip/collectstatic (§3.1/§3.2)
 
-APP_DIR="/var/www/django_websites/billing_server"
+APP_DIR="/srv/billing/billing_server"
 VENV="$APP_DIR/.venv"
+
+export STATIC_ROOT=/srv/billing/static
 
 cd "$APP_DIR"
 
@@ -63,13 +65,9 @@ echo ">>> Collecting static files..."
 "$VENV/bin/python" manage.py collectstatic --noinput
 
 echo ">>> Normalizing permissions (dirs 750 / files 640, no o-rwx, no g-w)..."
-# chown AVANT chmod : l'ordre inverse verrouille django hors de son propre venv (§3.1).
-chown -R django:www-data "$APP_DIR"
+# chown AVANT chmod : l'ordre inverse verrouille l'app hors de son propre venv (§3.1).
+chown -R billing:billing "$APP_DIR"
 chmod -R g-w,o-rwx "$APP_DIR"
 
-echo ">>> Restarting services..."
-sudo /bin/systemctl restart billing-gunicorn
-sudo /bin/systemctl restart billing-celery
-sudo /bin/systemctl restart billing-celery-beat
-
-echo ">>> Deploy complete."
+# Aucun sudo : root relance les services juste après (.github/workflows/deploy.yml).
+echo ">>> Code ready."
